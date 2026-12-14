@@ -19,6 +19,12 @@ El proyecto incluye registro de usuarios con validación de datos y almacenamien
 - Vitest
 - Supertest
 
+## Requisitos previos
+
+- Node.js 20 o superior.
+- npm.
+- MongoDB instalado y en ejecución, o una instancia de MongoDB Atlas.
+
 ## Instalación
 
 Clonar el repositorio:
@@ -56,10 +62,17 @@ No compartir ni subir el archivo `.env` al repositorio.
 
 ## Ejecución
 
-Iniciar el servidor en modo desarrollo:
+### Modo desarrollo
 
-```bash
 npm run dev
+
+### Modo normal
+
+npm start
+
+### Ejecutar pruebas
+
+npm test
 ```
 
 El servidor se ejecuta en el puerto 3000 por defecto, salvo que se configure otro mediante la variable `PORT`.
@@ -253,3 +266,39 @@ Endpoints disponibles:
 | POST | `/api/events` | Crear evento |
 
 Para las solicitudes que envían datos, utilizar `Body > raw > JSON` en Postman.
+
+## Evidencias de funcionamiento
+
+Se incluyen capturas de pantalla que permiten verificar el funcionamiento del endpoint `POST /api/sessions/register` y el cumplimiento de los criterios de aceptación.
+
+### 1. Registro exitoso con mail normalizado
+
+Se verifica que el endpoint responda con HTTP 201 y que la respuesta no incluya el campo password.
+Se verifica que los espacios exteriores sean eliminados y que el email se almacene en minúsculas.
+
+![Registro exitoso](evidencias/01-registro-exitoso-con-mail-normalizado.png)
+
+### 2. Contraseña hasheada
+
+Se verifica en MongoDB que la contraseña se almacena mediante bcrypt y no en texto plano.
+
+![Contraseña hasheada](evidencias/02-password-hasheada.png)
+
+### 3. Validación de campos obligatorios
+
+Se verifica que el endpoint responda con HTTP 400 cuando faltan campos requeridos.
+
+![Campos faltantes](evidencias/03-campos-faltantes.png)
+
+### 4. Validación del formato del email
+
+Se verifica que un email con formato inválido sea rechazado con HTTP 400.
+
+![Email inválido](evidencias/04-email-invalido.png)
+
+### 5. Prevención de registros duplicados
+
+Se verifica que intentar registrar un email existente devuelva HTTP 409.
+
+![Email duplicado](evidencias/05-email-duplicado.png)
+
