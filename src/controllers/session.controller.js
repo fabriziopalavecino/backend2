@@ -2,6 +2,7 @@
 import { register as registerUser, getUserByEmail } from '../services/user.service.js';
 import { createHash, isValidPassword } from '../utils/password.utils.js';
 import { generateToken } from '../utils/jwt.utils.js';
+import { env } from '../config/config.js';
 
 /**
  * @param {import("express").Request} req
@@ -142,7 +143,19 @@ export const login = async (req, res) => {
         }
 
         const token = generateToken(tokenUser);
-        res.json({ token });
+       // res.json({ token });
+
+        res.cookie('currentUser', token, {
+            httpOnly: true,
+            maxAge: 60 * 60 * 1000, 
+            sameSite: 'lax',
+            secure: env.NODE_ENV === 'production' 
+        })
+
+        res.status(200).json({
+            status: 'success',
+            message: 'Inicio de sesión exitoso'
+        });
 
     }
     catch(error){
