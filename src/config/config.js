@@ -6,5 +6,6 @@ export const env = {
     PORT: process.env.PORT || 3000,
     NODE_ENV: process.env.NODE_ENV,
     MONGO_URL: process.env.MONGO_URL,
-    JWT_SECRET: process.env.JWT_SECRET
+    JWT_SECRET: process.env.JWT_SECRET,
+    EXPIRATION_TIME: process.env.EXPIRATION_TIME
 };

@@ -1,5 +1,7 @@
 
-import { register as registerUser } from '../services/user.service.js';
+import { register as registerUser, getUserByEmail } from '../services/user.service.js';
+import { createHash, isValidPassword } from '../utils/password.utils.js';
+import { generateToken } from '../utils/jwt.utils.js';
 
 /**
  * @param {import("express").Request} req
@@ -103,3 +105,50 @@ export const register = async (req, res) => {
         });
     }
 };
+
+export const login = async (req, res) => {
+    const { email, password } = req.body;
+
+    if(!email || !password) {
+        return res.status(400).json({
+            status: 'error',
+            message: 'Faltan campos obligatorios'
+        });
+    }
+
+    try{
+        const normalizedEmail = email.toLowerCase().trim();
+        const user = await getUserByEmail(normalizedEmail);
+
+        if(!user) {
+            return res.status(401).json({
+                status: 'error',
+                message: 'Credenciales inválidas'
+            })
+        }
+        
+        const isPasswordValid = await isValidPassword(password, user.password);
+
+        if(!isPasswordValid) {
+            return res.status(401).json({
+                status: 'error',
+                message: 'Credenciales inválidas'
+            })
+        }
+
+        const tokenUser = {
+            id: user._id,
+            email: user.email,
+        }
+
+        const token = generateToken(tokenUser);
+        res.json({ token });
+
+    }
+    catch(error){
+    res.status(500).json({
+        status: 'error',
+        message: 'Error interno del servidor'
+    });
+    }
+}

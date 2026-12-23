@@ -35,3 +35,7 @@ export const register = async userData => {
 export const getUsers = async () => {
     return await getUsersRepository();
 }
+
+export const getUserByEmail = async email => {
+    return await getUserByEmailRepository(email);
+}
