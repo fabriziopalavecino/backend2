@@ -165,3 +165,7 @@ export const login = async (req, res) => {
     });
     }
 }
+
+export const current = async (req, res) => {
+    res.status(200).json({ status: 'success', data: req.user });
+}
