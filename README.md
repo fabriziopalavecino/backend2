@@ -177,5 +177,362 @@ Permite registrar un nuevo usuario en la plataforma.
 Enviar los datos en formato JSON:
 
 ```json
+```json
 {
-  "
+  "first_name": "Juan",
+  "last_name": "Perez",
+  "email": "juan.prueba@example.com",
+  "password": "12345678"
+}
+```
+
+#### Campos
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| first_name | String | Nombre del usuario |
+| last_name | String | Apellido del usuario |
+| email | String | Correo electrónico |
+| password | String | Contraseña del usuario |
+
+#### Validaciones
+
+- Todos los campos son obligatorios.
+- El email debe tener un formato válido.
+- El email no puede contener espacios.
+- La contraseña debe tener al menos 8 caracteres.
+- No se permite registrar un email que ya exista.
+- El email se guarda normalizado en minúsculas.
+- La contraseña se almacena mediante un hash generado con bcrypt.
+- El rol se asigna automáticamente como `user`.
+- La contraseña no se incluye en la respuesta.
+
+#### Respuesta exitosa — HTTP 201
+
+```json
+{
+  "data": {
+    "_id": "ID_DEL_USUARIO",
+    "first_name": "Juan",
+    "last_name": "Perez",
+    "email": "juan.prueba@example.com",
+    "role": "user"
+  }
+}
+```
+
+#### Respuestas posibles
+
+| Código | Descripción |
+|---|---|
+| 201 | Usuario registrado correctamente |
+| 400 | Datos faltantes o inválidos |
+| 409 | El email ya está registrado |
+| 500 | Error interno del servidor |
+
+### Login de usuarios
+
+#### POST /api/sessions/login
+
+Permite iniciar sesión con un usuario previamente registrado.
+
+Request:
+
+```json
+{
+  "email": "juan.prueba@example.com",
+  "password": "12345678"
+}
+```
+
+El sistema busca el usuario por email y compara la contraseña ingresada con el hash almacenado mediante bcrypt.
+
+Si las credenciales son correctas, genera un token JWT con la siguiente información:
+
+- id
+- email
+- role
+
+El token se firma utilizando `JWT_SECRET` y su tiempo de expiración se configura mediante `JWT_EXPIRES_IN`.
+
+El JWT se almacena en una cookie llamada `currentUser`.
+
+#### Configuración de la cookie
+
+| Propiedad | Valor |
+|---|---|
+| Nombre | currentUser |
+| httpOnly | true |
+| sameSite | lax |
+| maxAge | 3600000 |
+| secure | true solamente en producción |
+
+#### Respuesta exitosa — HTTP 200
+
+```json
+{
+  "status": "success",
+  "message": "Inicio de sesión exitoso"
+}
+```
+
+La respuesta también incluye la cookie de autenticación `currentUser`.
+
+#### Respuestas posibles
+
+| Código | Descripción |
+|---|---|
+| 200 | Inicio de sesión exitoso |
+| 400 | Campos obligatorios faltantes o inválidos |
+| 401 | Credenciales inválidas |
+| 500 | Error interno del servidor |
+
+Por motivos de seguridad, el sistema devuelve el mismo mensaje cuando el email no existe o la contraseña es incorrecta.
+
+### Usuario autenticado
+
+#### GET /api/sessions/current
+
+Permite obtener los datos del usuario que inició sesión.
+
+Esta ruta está protegida mediante el middleware `authMiddleware`, que obtiene el JWT desde la cookie `currentUser`, verifica su validez y guarda la información del usuario autenticado en `req.user`.
+
+Para acceder a esta ruta es necesario enviar la cookie obtenida durante el login.
+
+#### Respuesta exitosa — HTTP 200
+
+```json
+{
+  "status": "success",
+  "data": {
+    "id": "ID_DEL_USUARIO",
+    "email": "juan.prueba@example.com",
+    "role": "user"
+  }
+}
+```
+
+La respuesta contiene únicamente los datos básicos del usuario autenticado, sin incluir la contraseña ni el token completo.
+
+#### Respuestas posibles
+
+| Código | Descripción |
+|---|---|
+| 200 | Usuario autenticado correctamente |
+| 401 | No se proporcionó un token, o el token es inválido o expiró |
+
+### Logout
+
+#### POST /api/sessions/logout
+
+Permite cerrar la sesión eliminando la cookie de autenticación `currentUser`.
+
+No requiere enviar datos en el body.
+
+#### Respuesta exitosa — HTTP 200
+
+```json
+{
+  "status": "success",
+  "message": "Cierre de sesión exitoso"
+}
+```
+
+La cookie de autenticación se elimina mediante `clearCookie`.
+
+### Usuarios
+
+#### GET /api/users
+
+Obtiene la lista de usuarios registrados.
+
+La respuesta contiene los usuarios dentro de la propiedad `data`. Las contraseñas no se incluyen en los resultados.
+
+Código de respuesta exitoso: `200`.
+
+### Eventos
+
+#### GET /api/events
+
+Obtiene la lista de eventos almacenados en MongoDB.
+
+La respuesta contiene los eventos dentro de la propiedad `data`.
+
+Código de respuesta exitoso: `200`.
+
+#### POST /api/events
+
+Permite crear un nuevo evento.
+
+La fecha del evento es obligatoria. Si no se proporciona, el endpoint responde con código `400`.
+
+Código de respuesta exitoso: `201`.
+
+## Manejo de errores
+
+El proyecto cuenta con middleware para:
+
+- Manejo centralizado de errores.
+- Respuesta para rutas inexistentes (`404`).
+- Manejo de errores internos del servidor (`500`).
+- Verificación de autenticación mediante JWT.
+- Rechazo de tokens inválidos o expirados (`401`).
+
+También se utiliza CORS para permitir solicitudes desde otros orígenes.
+
+## Pruebas automatizadas
+
+El proyecto utiliza Vitest y Supertest para realizar pruebas automatizadas de los endpoints.
+
+Ejecutar las pruebas:
+
+```bash
+npm test
+```
+
+Las pruebas actuales verifican:
+
+- Que el endpoint de health responda correctamente.
+- Que no se pueda crear un evento sin fecha.
+- Que el listado de eventos responda correctamente.
+- Que el listado de usuarios responda correctamente y no incluya contraseñas.
+- Que los endpoints de sesiones respondan según los casos contemplados en sus pruebas automatizadas.
+
+## Pruebas manuales con Postman
+
+Para probar los endpoints, iniciar el servidor:
+
+```bash
+npm run dev
+```
+
+Utilizar la siguiente URL base:
+
+```text
+http://localhost:3000
+```
+
+Endpoints disponibles:
+
+| Método | Endpoint | Descripción |
+|---|---|---|
+| GET | `/api/health` | Verificar estado del servidor |
+| POST | `/api/sessions/register` | Registrar usuario |
+| POST | `/api/sessions/login` | Iniciar sesión |
+| GET | `/api/sessions/current` | Obtener usuario autenticado |
+| POST | `/api/sessions/logout` | Cerrar sesión |
+| GET | `/api/users` | Listar usuarios |
+| GET | `/api/events` | Listar eventos |
+| POST | `/api/events` | Crear evento |
+
+Para las solicitudes que envían datos, utilizar `Body > raw > JSON` en Postman.
+
+### Prueba del flujo de autenticación
+
+1. Registrar un usuario mediante `POST /api/sessions/register`.
+2. Iniciar sesión mediante `POST /api/sessions/login`.
+3. Verificar que la respuesta incluya la cookie `currentUser`.
+4. Acceder a `GET /api/sessions/current` enviando la cookie obtenida durante el login.
+5. Comprobar que la respuesta devuelva los datos del usuario autenticado.
+6. Intentar acceder a `/api/sessions/current` sin cookie y verificar que responda con HTTP 401.
+7. Ejecutar `POST /api/sessions/logout` y comprobar que la cookie sea eliminada.
+8. Intentar acceder nuevamente a `/api/sessions/current` después del logout y verificar que responda con HTTP 401.
+
+## Evidencias de funcionamiento
+
+Se incluyen capturas de pantalla realizadas con Postman que permiten verificar el funcionamiento de los endpoints y el cumplimiento de los criterios de aceptación de las entregas.
+
+### Registro de usuarios
+
+#### 1. Registro exitoso con email normalizado
+
+Se verifica que el endpoint responda con HTTP 201, que el email se almacene normalizado y que la respuesta no incluya la contraseña.
+
+![Registro exitoso](evidencias/01-registro-exitoso-con-mail-normalizado.png)
+
+#### 2. Contraseña hasheada
+
+Se verifica en MongoDB que la contraseña se almacena mediante bcrypt y no en texto plano.
+
+![Contraseña hasheada](evidencias/02-password-hasheada.png)
+
+#### 3. Validación de campos obligatorios
+
+Se verifica que el endpoint responda con HTTP 400 cuando faltan campos requeridos.
+
+![Campos faltantes](evidencias/03-campos-faltantes.png)
+
+#### 4. Validación del formato del email
+
+Se verifica que un email con formato inválido sea rechazado con HTTP 400.
+
+![Email inválido](evidencias/04-email-invalido.png)
+
+#### 5. Prevención de registros duplicados
+
+Se verifica que intentar registrar un email existente devuelva HTTP 409.
+
+![Email duplicado](evidencias/05-email-duplicado.png)
+
+### Autenticación con JWT y cookies
+
+#### 6. Login exitoso
+
+Se verifica que el inicio de sesión responda con HTTP 200.
+
+![Login exitoso](evidencias/06-login-exitoso.png)
+
+#### 7. Cookie de autenticación creada
+
+Se verifica la generación de la cookie `currentUser` al iniciar sesión correctamente.
+
+![Cookie creada](evidencias/07-cookie-creada.png)
+
+#### 8. Login con contraseña incorrecta
+
+Se verifica que el sistema responda con HTTP 401 y el mensaje genérico de credenciales inválidas.
+
+![Contraseña incorrecta](evidencias/08-contraseña-incorrecta.png)
+
+#### 9. Login con email no registrado
+
+Se verifica que el sistema responda con HTTP 401 sin revelar si el email existe o no.
+
+![Email no registrado](evidencias/09-mail-no-registrado.png)
+
+#### 10. Validación de contraseña obligatoria
+
+Se verifica que el sistema responda con HTTP 400 cuando no se proporciona la contraseña.
+
+![Campo contraseña vacío](evidencias/10-campo-vacio-contraseña.png)
+
+#### 11. Validación de email obligatorio
+
+Se verifica que el sistema responda con HTTP 400 cuando no se proporciona el email.
+
+![Campo email vacío](evidencias/11-campo-vacio-email.png)
+
+#### 12. Acceso a la ruta protegida con sesión iniciada
+
+Se verifica que `GET /api/sessions/current` responda con HTTP 200 y devuelva los datos del usuario autenticado.
+
+![Current con login](evidencias/12-current-login.png)
+
+#### 13. Acceso a la ruta protegida sin cookie
+
+Se verifica que `GET /api/sessions/current` responda con HTTP 401 cuando no se proporciona una cookie de autenticación.
+
+![Current sin cookie](evidencias/13-current-sin-cookie.png)
+
+#### 14. Logout exitoso
+
+Se verifica que `POST /api/sessions/logout` responda correctamente y elimine la cookie `currentUser`.
+
+![Logout exitoso](evidencias/14-logout-exitoso.png)
+
+#### 15. Acceso con token inválido
+
+Se verifica que el middleware rechace un token JWT inválido y responda con HTTP 401.
+
+![Current con token inválido](evidencias/15-current-token-invalido.png)
+```
