@@ -68,7 +68,7 @@ Ejemplo de configuración:
 ```env
 PORT=3000
 NODE_ENV=development
-MONGO_URL=mongodb://127.0.0.1:27017/backend2
+MONGO_URL=mongodb+srv://<USUARIO>:<PASSWORD>@<CLUSTER>.mongodb.net/backend2?retryWrites=true&w=majority
 JWT_SECRET=tu_clave_secreta
 JWT_EXPIRES_IN=1h
 ```
@@ -157,6 +157,11 @@ Las respuestas recorren las capas en sentido inverso hasta llegar al cliente.
 
 Permite verificar que el servidor se encuentra activo.
 
+#### Request
+
+```http
+GET /api/health
+
 Respuesta exitosa:
 
 ```json
@@ -176,7 +181,6 @@ Permite registrar un nuevo usuario en la plataforma.
 
 Enviar los datos en formato JSON:
 
-```json
 ```json
 {
   "first_name": "Juan",
@@ -216,7 +220,10 @@ Enviar los datos en formato JSON:
     "first_name": "Juan",
     "last_name": "Perez",
     "email": "juan.prueba@example.com",
-    "role": "user"
+    "role": "user",
+    "createdAt": "2026-12-23T12:00:00.000Z",
+    "updatedAt": "2026-12-23T12:00:00.000Z",
+    "__v": 0
   }
 }
 ```
@@ -299,6 +306,12 @@ Esta ruta está protegida mediante el middleware `authMiddleware`, que obtiene e
 
 Para acceder a esta ruta es necesario enviar la cookie obtenida durante el login.
 
+#### Request
+
+```http
+GET /api/sessions/current
+Cookie: currentUser=<JWT>
+
 #### Respuesta exitosa — HTTP 200
 
 ```json
@@ -329,6 +342,12 @@ Permite cerrar la sesión eliminando la cookie de autenticación `currentUser`.
 
 No requiere enviar datos en el body.
 
+#### Request
+
+```http
+POST /api/sessions/logout
+Cookie: currentUser=<JWT>
+
 #### Respuesta exitosa — HTTP 200
 
 ```json
@@ -344,9 +363,36 @@ La cookie de autenticación se elimina mediante `clearCookie`.
 
 #### GET /api/users
 
-Obtiene la lista de usuarios registrados.
+Obtiene la lista de usuarios registrados en la plataforma.
 
-La respuesta contiene los usuarios dentro de la propiedad `data`. Las contraseñas no se incluyen en los resultados.
+No requiere enviar datos en el body.
+
+#### Request
+
+```http
+GET /api/users
+```
+
+#### Respuesta exitosa — HTTP 200
+
+```json
+{
+  "data": [
+    {
+      "_id": "ID_DEL_USUARIO",
+      "first_name": "Juan",
+      "last_name": "Perez",
+      "email": "juan.prueba@example.com",
+      "role": "user",
+      "createdAt": "2026-12-23T12:00:00.000Z",
+      "updatedAt": "2026-12-23T12:00:00.000Z",
+      "__v": 0
+    }
+  ]
+}
+```
+
+Las contraseñas no se incluyen en los resultados, ya que se excluyen mediante la consulta a MongoDB.
 
 Código de respuesta exitoso: `200`.
 
@@ -356,17 +402,85 @@ Código de respuesta exitoso: `200`.
 
 Obtiene la lista de eventos almacenados en MongoDB.
 
-La respuesta contiene los eventos dentro de la propiedad `data`.
+No requiere enviar datos en el body.
+
+#### Request
+
+```http
+GET /api/events
+```
+
+#### Respuesta exitosa — HTTP 200
+
+```json
+{
+  "data": [
+    {
+      "_id": "ID_DEL_EVENTO",
+      "title": "Concierto de prueba",
+      "description": "Evento musical",
+      "date": "2026-12-30T20:00:00.000Z",
+      "location": "Buenos Aires",
+      "__v": 0
+    }
+  ]
+}
+```
 
 Código de respuesta exitoso: `200`.
 
 #### POST /api/events
 
-Permite crear un nuevo evento.
+Permite crear un nuevo evento en la plataforma.
 
-La fecha del evento es obligatoria. Si no se proporciona, el endpoint responde con código `400`.
+Enviar los datos en formato JSON:
 
-Código de respuesta exitoso: `201`.
+#### Request
+
+```json
+{
+  "title": "Concierto de prueba",
+  "description": "Evento musical",
+  "date": "2026-12-30T20:00:00.000Z",
+  "location": "Buenos Aires"
+}
+```
+
+#### Campos
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| title | String | Título del evento |
+| description | String | Descripción del evento |
+| date | Date | Fecha y hora del evento |
+| location | String | Ubicación del evento |
+
+Todos los campos son obligatorios.
+
+La fecha debe proporcionarse en un formato válido, preferentemente ISO 8601.
+
+#### Respuesta exitosa — HTTP 201
+
+```json
+{
+  "data": {
+    "_id": "ID_DEL_EVENTO",
+    "title": "Concierto de prueba",
+    "description": "Evento musical",
+    "date": "2026-12-30T20:00:00.000Z",
+    "location": "Buenos Aires",
+    "__v": 0
+  }
+}
+```
+
+#### Respuestas posibles
+
+| Código | Descripción |
+|---|---|
+| 201 | Evento creado correctamente |
+| 400 | Fecha del evento obligatoria |
+| 500 | Error interno del servidor |
 
 ## Manejo de errores
 
@@ -396,7 +510,7 @@ Las pruebas actuales verifican:
 - Que no se pueda crear un evento sin fecha.
 - Que el listado de eventos responda correctamente.
 - Que el listado de usuarios responda correctamente y no incluya contraseñas.
-- Que los endpoints de sesiones respondan según los casos contemplados en sus pruebas automatizadas.
+- Que el registro de usuarios funcione correctamente, incluyendo la normalización del email, el hash de contraseña, las validaciones y el control de duplicados.
 
 ## Pruebas manuales con Postman
 
@@ -535,4 +649,3 @@ Se verifica que `POST /api/sessions/logout` responda correctamente y elimine la 
 Se verifica que el middleware rechace un token JWT inválido y responda con HTTP 401.
 
 ![Current con token inválido](evidencias/15-current-token-invalido.png)
-```
