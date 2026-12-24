@@ -1,4 +1,4 @@
-import { createHash } from '../utils/password.utils.js';
+import { createHash } from '../utils/hash.js';
 import { getUserByEmailRepository, createUserRepository, getUsersRepository } from '../repositories/user.repository.js';
 
 /**
@@ -16,7 +16,7 @@ export const register = async userData => {
         return null;
     }
 
-    const hashedPassword = await createHash(password);  
+    const hashedPassword = await createHash(password);
 
     const newUser = await createUserRepository({
         first_name,

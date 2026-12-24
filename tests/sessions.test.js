@@ -13,7 +13,7 @@ import mongoose from 'mongoose';
 import app from '../src/app.js';
 import { connectDB } from '../src/config/database.js';
 import { UserModel } from '../src/models/user.js';
-import { createHash, isValidPassword } from '../src/utils/password.utils.js';
+import { createHash, isValidPassword } from '../src/utils/hash.js';
 
 const testEmail = 'prueba.preentrega2@example.com';
 const testPassword = '12345678';

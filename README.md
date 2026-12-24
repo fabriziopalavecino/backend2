@@ -4,7 +4,9 @@
 
 Backend desarrollado para una plataforma de eventos, utilizando Node.js, Express y MongoDB.
 
-El proyecto incluye registro de usuarios con validación de datos y almacenamiento seguro de contraseñas, gestión de eventos y una arquitectura organizada en capas.
+El proyecto incluye registro y autenticación de usuarios mediante JWT y cookies HTTP Only, gestión de eventos y una arquitectura organizada en capas.
+
+Las contraseñas se almacenan de forma segura utilizando bcrypt y las rutas protegidas requieren autenticación mediante un token JWT.
 
 ## Tecnologías utilizadas
 
@@ -15,6 +17,8 @@ El proyecto incluye registro de usuarios con validación de datos y almacenamien
 - dotenv
 - JavaScript (ES Modules)
 - bcrypt
+- jsonwebtoken
+- cookie-parser
 - cors
 - Vitest
 - Supertest
@@ -49,29 +53,45 @@ npm install
 
 Crear un archivo `.env` en la raíz del proyecto, tomando como referencia el archivo `.env.example`.
 
-Completar las variables de entorno:
+Completar las siguientes variables de entorno:
 
 | Variable | Descripción |
 |---|---|
 | PORT | Puerto en el que se ejecuta el servidor |
-| NODE_ENV | Entorno de ejecución |
+| NODE_ENV | Entorno de ejecución (development o production) |
 | MONGO_URL | Cadena de conexión a MongoDB |
-| JWT_SECRET | Clave secreta para JWT |
+| JWT_SECRET | Clave secreta utilizada para firmar y verificar los JWT |
+| JWT_EXPIRES_IN | Tiempo de expiración del token JWT |
 
-No compartir ni subir el archivo `.env` al repositorio.
+Ejemplo de configuración:
+
+```env
+PORT=3000
+NODE_ENV=development
+MONGO_URL=mongodb://127.0.0.1:27017/backend2
+JWT_SECRET=tu_clave_secreta
+JWT_EXPIRES_IN=1h
+```
+
+No compartir ni subir el archivo `.env` al repositorio. El archivo `.env.example` debe estar disponible para mostrar las variables necesarias sin exponer credenciales reales.
 
 ## Ejecución
 
 ### Modo desarrollo
 
+```bash
 npm run dev
+```
 
 ### Modo normal
 
+```bash
 npm start
+```
 
 ### Ejecutar pruebas
 
+```bash
 npm test
 ```
 
@@ -101,10 +121,20 @@ Recibe las solicitudes HTTP, invoca los Services y devuelve las respuestas al cl
 
 Define los endpoints y los conecta con sus respectivos Controllers.
 
+### Middleware
+
+Permite ejecutar funciones intermedias antes de llegar al controlador. Se utiliza para verificar la autenticación de los usuarios mediante JWT.
+
+### Utils
+
+Contiene funciones reutilizables para el manejo de contraseñas con bcrypt y la generación y verificación de tokens JWT.
+
 ### Flujo de una solicitud
 
 ```text
 Router
+  ↓
+Middleware
   ↓
 Controller
   ↓
@@ -136,7 +166,7 @@ Respuesta exitosa:
 }
 ```
 
-Código de respuesta: `200`
+Código de respuesta: `200`.
 
 ### Registro de usuarios
 
@@ -148,157 +178,4 @@ Enviar los datos en formato JSON:
 
 ```json
 {
-  "first_name": "Juan",
-  "last_name": "Perez",
-  "email": "juan.prueba@example.com",
-  "password": "12345678"
-}
-```
-
-#### Campos
-
-| Campo | Tipo | Descripción |
-|---|---|---|
-| first_name | String | Nombre del usuario |
-| last_name | String | Apellido del usuario |
-| email | String | Correo electrónico |
-| password | String | Contraseña del usuario |
-
-#### Validaciones
-
-- Todos los campos son obligatorios.
-- El email debe tener un formato válido.
-- El email no puede contener espacios.
-- La contraseña debe tener al menos 8 caracteres.
-- No se permite registrar un email que ya exista.
-- El email se guarda normalizado en minúsculas.
-- La contraseña se almacena mediante un hash generado con bcrypt.
-- El rol se asigna automáticamente como `user`.
-
-#### Respuestas
-
-| Código | Descripción |
-|---|---|
-| 201 | Usuario registrado correctamente |
-| 400 | Datos faltantes o inválidos |
-| 409 | El email ya está registrado |
-| 500 | Error interno del servidor |
-
-La contraseña no se incluye en la respuesta.
-
-### Usuarios
-
-#### GET /api/users
-
-Obtiene la lista de usuarios registrados.
-
-La respuesta contiene los usuarios dentro de la propiedad `data`. Las contraseñas no se incluyen en los resultados.
-
-Código de respuesta exitoso: `200`
-
-### Eventos
-
-#### GET /api/events
-
-Obtiene la lista de eventos almacenados en MongoDB.
-
-La respuesta contiene los eventos dentro de la propiedad `data`.
-
-Código de respuesta exitoso: `200`
-
-#### POST /api/events
-
-Permite crear un nuevo evento.
-
-La fecha del evento es obligatoria. Si no se proporciona, el endpoint responde con código `400`.
-
-Código de respuesta exitoso: `201`
-
-## Manejo de errores
-
-El proyecto cuenta con middleware para:
-
-- Manejo centralizado de errores.
-- Respuesta para rutas inexistentes (`404`).
-- Manejo de errores internos del servidor (`500`).
-
-También se utiliza CORS para permitir solicitudes desde otros orígenes.
-
-## Pruebas automatizadas
-
-El proyecto utiliza Vitest y Supertest para realizar pruebas automatizadas de los endpoints.
-
-Ejecutar las pruebas:
-
-```bash
-npm test
-```
-
-Las pruebas actuales verifican:
-
-- Que el endpoint de health responda correctamente.
-- Que no se pueda crear un evento sin fecha.
-- Que el listado de eventos responda correctamente.
-- Que el listado de usuarios responda correctamente y no incluya contraseñas.
-
-## Pruebas manuales con Postman
-
-Para probar los endpoints, iniciar el servidor:
-
-```bash
-npm run dev
-```
-
-Utilizar la siguiente URL base:
-
-```text
-http://localhost:3000
-```
-
-Endpoints disponibles:
-
-| Método | Endpoint | Descripción |
-|---|---|---|
-| GET | `/api/health` | Verificar estado del servidor |
-| POST | `/api/sessions/register` | Registrar usuario |
-| GET | `/api/users` | Listar usuarios |
-| GET | `/api/events` | Listar eventos |
-| POST | `/api/events` | Crear evento |
-
-Para las solicitudes que envían datos, utilizar `Body > raw > JSON` en Postman.
-
-## Evidencias de funcionamiento
-
-Se incluyen capturas de pantalla que permiten verificar el funcionamiento del endpoint `POST /api/sessions/register` y el cumplimiento de los criterios de aceptación.
-
-### 1. Registro exitoso con mail normalizado
-
-Se verifica que el endpoint responda con HTTP 201 y que la respuesta no incluya el campo password.
-Se verifica que los espacios exteriores sean eliminados y que el email se almacene en minúsculas.
-
-![Registro exitoso](evidencias/01-registro-exitoso-con-mail-normalizado.png)
-
-### 2. Contraseña hasheada
-
-Se verifica en MongoDB que la contraseña se almacena mediante bcrypt y no en texto plano.
-
-![Contraseña hasheada](evidencias/02-password-hasheada.png)
-
-### 3. Validación de campos obligatorios
-
-Se verifica que el endpoint responda con HTTP 400 cuando faltan campos requeridos.
-
-![Campos faltantes](evidencias/03-campos-faltantes.png)
-
-### 4. Validación del formato del email
-
-Se verifica que un email con formato inválido sea rechazado con HTTP 400.
-
-![Email inválido](evidencias/04-email-invalido.png)
-
-### 5. Prevención de registros duplicados
-
-Se verifica que intentar registrar un email existente devuelva HTTP 409.
-
-![Email duplicado](evidencias/05-email-duplicado.png)
-
+  "

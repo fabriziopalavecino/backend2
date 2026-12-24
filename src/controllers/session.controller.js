@@ -1,13 +1,14 @@
-
 import { register as registerUser, getUserByEmail } from '../services/user.service.js';
-import { createHash, isValidPassword } from '../utils/password.utils.js';
-import { generateToken } from '../utils/jwt.utils.js';
+import { createHash, isValidPassword } from '../utils/hash.js';
+import { generateToken } from '../utils/jwt.js';
 import { env } from '../config/config.js';
 
 /**
  * @param {import("express").Request} req
  * @param {import("express").Response} res
  */
+
+
 
 export const register = async (req, res) => {
     const body = req.body;
@@ -108,29 +109,34 @@ export const register = async (req, res) => {
 };
 
 export const login = async (req, res) => {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
-    if(!email || !password) {
+    if (
+        typeof email !== 'string' ||
+        !email.trim() ||
+        typeof password !== 'string' ||
+        !password
+    ) {
         return res.status(400).json({
             status: 'error',
             message: 'Faltan campos obligatorios'
         });
     }
 
-    try{
+    try {
         const normalizedEmail = email.toLowerCase().trim();
         const user = await getUserByEmail(normalizedEmail);
 
-        if(!user) {
+        if (!user) {
             return res.status(401).json({
                 status: 'error',
                 message: 'Credenciales inválidas'
             })
         }
-        
+
         const isPasswordValid = await isValidPassword(password, user.password);
 
-        if(!isPasswordValid) {
+        if (!isPasswordValid) {
             return res.status(401).json({
                 status: 'error',
                 message: 'Credenciales inválidas'
@@ -140,32 +146,55 @@ export const login = async (req, res) => {
         const tokenUser = {
             id: user._id,
             email: user.email,
+            role: user.role
         }
 
         const token = generateToken(tokenUser);
-       // res.json({ token });
+        // res.json({ token });
 
         res.cookie('currentUser', token, {
             httpOnly: true,
-            maxAge: 60 * 60 * 1000, 
+            maxAge: 3600000,
             sameSite: 'lax',
-            secure: env.NODE_ENV === 'production' 
+            secure: env.NODE_ENV === 'production'
         })
 
-        res.status(200).json({
+        return res.status(200).json({
             status: 'success',
             message: 'Inicio de sesión exitoso'
         });
 
     }
-    catch(error){
-    res.status(500).json({
-        status: 'error',
-        message: 'Error interno del servidor'
-    });
+    catch (error) {
+        return res.status(500).json({
+            status: 'error',
+            message: 'Error interno del servidor'
+        });
     }
 }
 
 export const current = async (req, res) => {
-    res.status(200).json({ status: 'success', data: req.user });
+    const { id, email, role } = req.user;
+
+    return res.status(200).json({
+        status: 'success',
+        data: {
+            id,
+            email,
+            role
+        }
+    });
 }
+
+export const logout = (req, res) => {
+    res.clearCookie('currentUser', {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: env.NODE_ENV === 'production'
+    });
+
+    return res.status(200).json({
+        status: 'success',
+        message: 'Cierre de sesión exitoso'
+    });
+};

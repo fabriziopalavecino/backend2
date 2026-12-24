@@ -1,8 +1,7 @@
-import {verifyToken} from '../utils/jwt.utils.js';
+import { verifyToken } from '../utils/jwt.js';
 
 export const authMiddleware = (req, res, next) => {
-    console.log('req.cookies:', req.cookies);
-    const token = req.cookies.currentUser;
+    const token = req.cookies?.currentUser;
 
     if (!token) {
         return res.status(401).json({
@@ -15,12 +14,12 @@ export const authMiddleware = (req, res, next) => {
         const decoded = verifyToken(token);
         req.user = decoded;
         next()
-    }   
+    }
     catch (error) {
         return res.status(401).json({
             status: 'error',
             message: 'Token de autenticación inválido'
         });
     }
-   
+
 }
