@@ -123,7 +123,7 @@ Define los endpoints y los conecta con sus respectivos Controllers.
 
 ### Middleware
 
-Permite ejecutar funciones intermedias antes de llegar al controlador. Se utiliza para verificar la autenticación de los usuarios mediante JWT.
+Permite ejecutar funciones intermedias antes de llegar al controlador. La autenticación se centraliza mediante estrategias de Passport.js, encargadas de validar el registro, las credenciales de inicio de sesión y los tokens JWT almacenados en cookies.
 
 ### Utils
 
@@ -148,6 +148,30 @@ MongoDB
 ```
 
 Las respuestas recorren las capas en sentido inverso hasta llegar al cliente.
+
+## Autenticación con Passport.js
+
+El sistema utiliza Passport.js para centralizar la autenticación mediante estrategias independientes, manteniendo las responsabilidades separadas y facilitando la incorporación de nuevos métodos de autenticación.
+
+Las estrategias se encuentran definidas en `src/config/passport.config.js` y Passport se inicializa en `src/app.js`.
+
+### Estrategias implementadas
+
+| Estrategia | Función |
+|---|---|
+| `register` | Valida los datos del registro, normaliza el email, comprueba duplicados, genera el hash de la contraseña mediante bcrypt y guarda el usuario en MongoDB. |
+| `login` | Busca al usuario y verifica sus credenciales mediante bcrypt. |
+| `current` | Extrae el JWT de la cookie `currentUser`, verifica su validez y establece los datos del usuario autenticado en `req.user`. |
+
+### Generación del JWT
+
+Una vez autenticado el usuario mediante la estrategia `login`, el controller genera el JWT utilizando `jsonwebtoken` y lo almacena en una cookie HTTP Only llamada `currentUser`.
+
+La estrategia `current` utiliza esa cookie para validar las solicitudes a las rutas protegidas.
+
+### Preparación para providers externos
+
+La arquitectura permite incorporar futuras estrategias de autenticación mediante providers externos, como Google o GitHub, agregándolas en `src/config/passport.config.js` sin necesidad de modificar `app.js`.
 
 ## Endpoints
 
@@ -302,7 +326,7 @@ Por motivos de seguridad, el sistema devuelve el mismo mensaje cuando el email n
 
 Permite obtener los datos del usuario que inició sesión.
 
-Esta ruta está protegida mediante el middleware `authMiddleware`, que obtiene el JWT desde la cookie `currentUser`, verifica su validez y guarda la información del usuario autenticado en `req.user`.
+Esta ruta está protegida mediante la estrategia `current` de Passport.js, que obtiene el JWT desde la cookie `currentUser`, verifica su firma y expiración y deja los datos del usuario autenticado disponibles en `req.user`.
 
 Para acceder a esta ruta es necesario enviar la cookie obtenida durante el login.
 
@@ -317,7 +341,8 @@ Cookie: currentUser=<JWT>
 ```json
 {
   "status": "success",
-  "data": {
+  "message": "Login correcto",
+  "payload": {
     "id": "ID_DEL_USUARIO",
     "email": "juan.prueba@example.com",
     "role": "user"
@@ -325,7 +350,7 @@ Cookie: currentUser=<JWT>
 }
 ```
 
-La respuesta contiene únicamente los datos básicos del usuario autenticado, sin incluir la contraseña ni el token completo.
+La respuesta también incluye la cookie de autenticación `currentUser`.
 
 #### Respuestas posibles
 

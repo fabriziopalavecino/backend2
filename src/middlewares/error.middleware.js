@@ -1,7 +1,7 @@
 export const errorHandler = (err, req, res, next) => {
     console.error(err);
 
-    const statusCode = err.statusCode || 500;
+    const statusCode = err.statusCode || err.status || 500;
 
     return res.status(statusCode).json({
         status: "error",
@@ -9,4 +9,4 @@ export const errorHandler = (err, req, res, next) => {
             ? "Error interno del servidor"
             : err.message
     });
-}
+};
