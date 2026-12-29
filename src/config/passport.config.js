@@ -1,7 +1,6 @@
 import passport from 'passport';
 import { Strategy as LocalStrategy } from 'passport-local';
-import { Strategy as JwtStrategy, ExtractJwt } from 'passport-jwt';
-import bcrypt from 'bcrypt';
+import { Strategy as JwtStrategy } from 'passport-jwt';
 import { UserModel } from '../models/user.js';
 import { env } from './config.js';
 import { createHash, isValidPassword } from '../utils/hash.js';
@@ -30,6 +29,13 @@ passport.use(
                 ) {
                     return done(null, false, {
                         message: 'Todos los campos son obligatorios',
+                        status: 400,
+                    });
+                }
+
+                if (password.length < 8) {
+                    return done(null, false, {
+                        message: 'La contraseña debe tener al menos 8 caracteres',
                         status: 400,
                     });
                 }
@@ -63,6 +69,12 @@ passport.use(
                 return done(null, newUser);
             }
             catch (error) {
+                if (error.code === 11000) {
+                    return done(null, false, {
+                        message: 'El usuario ya existe',
+                        status: 409,
+                    });
+                }
                 return done(error);
             }
         }

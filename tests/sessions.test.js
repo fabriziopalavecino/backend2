@@ -1,4 +1,4 @@
-    import {
+import {
     describe,
     it,
     expect,
@@ -52,13 +52,13 @@ describe('POST /api/sessions/register', () => {
         expect(response.status).toBe(201);
 
         // El email debe estar normalizado
-        expect(response.body.data.email).toBe(testEmail);
+        expect(response.body.payload.email).toBe(testEmail);
 
         // La respuesta no debe incluir la contraseña
-        expect(response.body.data).not.toHaveProperty('password');
+        expect(response.body.payload).not.toHaveProperty('password');
 
         // El usuario no puede elegir su propio rol
-        expect(response.body.data.role).toBe('user');
+        expect(response.body.payload.role).toBe('user');
 
         // Verificar que se guardó en MongoDB
         const savedUser = await UserModel.findOne({
@@ -89,6 +89,22 @@ describe('POST /api/sessions/register', () => {
             });
 
         expect(response.status).toBe(400);
+    });
+
+    it('debería responder 400 si la contraseña tiene menos de 8 caracteres', async () => {
+        const response = await request(app)
+            .post('/api/sessions/register')
+            .send({
+                first_name: 'Juan',
+                last_name: 'Perez',
+                email: testEmail,
+                password: '123456'
+            });
+
+        expect(response.status).toBe(400);
+        expect(response.body.message).toBe(
+            'La contraseña debe tener al menos 8 caracteres'
+        );
     });
 
     it('debería responder 400 si el email tiene formato inválido', async () => {

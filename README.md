@@ -22,6 +22,9 @@ Las contraseñas se almacenan de forma segura utilizando bcrypt y las rutas prot
 - cors
 - Vitest
 - Supertest
+- Passport.js
+- passport-local
+- passport-jwt
 
 ## Requisitos previos
 
@@ -185,8 +188,9 @@ Permite verificar que el servidor se encuentra activo.
 
 ```http
 GET /api/health
+```
 
-Respuesta exitosa:
+#### Respuesta exitosa — HTTP 200
 
 ```json
 {
@@ -239,15 +243,14 @@ Enviar los datos en formato JSON:
 
 ```json
 {
-  "data": {
-    "_id": "ID_DEL_USUARIO",
+  "status": "success",
+  "message": "Usuario registrado exitosamente",
+  "payload": {
+    "id": "ID_DEL_USUARIO",
     "first_name": "Juan",
     "last_name": "Perez",
     "email": "juan.prueba@example.com",
-    "role": "user",
-    "createdAt": "2026-12-23T12:00:00.000Z",
-    "updatedAt": "2026-12-23T12:00:00.000Z",
-    "__v": 0
+    "role": "user"
   }
 }
 ```
@@ -287,6 +290,22 @@ Si las credenciales son correctas, genera un token JWT con la siguiente informac
 El token se firma utilizando `JWT_SECRET` y su tiempo de expiración se configura mediante `JWT_EXPIRES_IN`.
 
 El JWT se almacena en una cookie llamada `currentUser`.
+
+#### Respuesta exitosa — HTTP 200
+
+```json
+{
+  "status": "success",
+  "message": "Login correcto",
+  "payload": {
+    "id": "ID_DEL_USUARIO",
+    "email": "juan.prueba@example.com",
+    "role": "user"
+  }
+}
+```
+
+La respuesta también incluye la cookie de autenticación `currentUser`.
 
 #### Configuración de la cookie
 
@@ -335,14 +354,14 @@ Para acceder a esta ruta es necesario enviar la cookie obtenida durante el login
 ```http
 GET /api/sessions/current
 Cookie: currentUser=<JWT>
+```
 
 #### Respuesta exitosa — HTTP 200
 
 ```json
 {
   "status": "success",
-  "message": "Login correcto",
-  "payload": {
+  "data": {
     "id": "ID_DEL_USUARIO",
     "email": "juan.prueba@example.com",
     "role": "user"
@@ -372,6 +391,7 @@ No requiere enviar datos en el body.
 ```http
 POST /api/sessions/logout
 Cookie: currentUser=<JWT>
+```
 
 #### Respuesta exitosa — HTTP 200
 
@@ -603,7 +623,7 @@ Se verifica que el endpoint responda con HTTP 400 cuando faltan campos requerido
 
 #### 4. Validación del formato del email
 
-Se verifica que un email con formato inválido sea rechazado con HTTP 401.
+Se verifica que un email con formato inválido sea rechazado con HTTP 400.
 
 ![Email inválido](evidencias/04-email-invalido.png)
 
