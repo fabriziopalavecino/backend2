@@ -603,7 +603,7 @@ Se verifica que el endpoint responda con HTTP 400 cuando faltan campos requerido
 
 #### 4. Validación del formato del email
 
-Se verifica que un email con formato inválido sea rechazado con HTTP 400.
+Se verifica que un email con formato inválido sea rechazado con HTTP 401.
 
 ![Email inválido](evidencias/04-email-invalido.png)
 
@@ -611,7 +611,7 @@ Se verifica que un email con formato inválido sea rechazado con HTTP 400.
 
 Se verifica que intentar registrar un email existente devuelva HTTP 409.
 
-![Email duplicado](evidencias/05-email-duplicado.png)
+![Email duplicado](evidencias/05-Registro-con-email-duplicado.png)
 
 ### Autenticación con JWT y cookies
 
@@ -674,3 +674,5 @@ Se verifica que `POST /api/sessions/logout` responda correctamente y elimine la 
 Se verifica que el middleware rechace un token JWT inválido y responda con HTTP 401.
 
 ![Current con token inválido](evidencias/15-current-token-invalido.png)
+
+Todas las evidencias estan actualizadas a la ultima version del proyecto.
